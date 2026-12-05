@@ -1,5 +1,4 @@
 <?php
-// backend/models/BoletoModel.php
 class BoletoModel {
     private $pdo;
 
