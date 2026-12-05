@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel — Miembros | Teatro Pleasantville</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <script>
+    if (!localStorage.getItem('teatro_token')) window.location.href = 'login.html';
+  </script>
+
+  <div class="panel-shell">
+    <aside class="panel-side">
+      <div class="panel-brand"><span class="brand__mark">TP</span> Teatro Pleasantville</div>
+      <ul class="panel-nav">
+        <li class="group-label">General</li>
+        <li><a href="panel.html"><span class="dot"></span> Panel principal</a></li>
+        <li class="group-label">Producción</li>
+        <li><a href="panel.html"><span class="dot"></span> Producciones</a></li>
+        <li><a href="obras.html"><span class="dot"></span> Obras</a></li>
+        <li class="group-label">Membresía</li>
+        <li><a href="miembros.html" class="active"><span class="dot"></span> Miembros</a></li>
+        <li class="group-label">Taquilla</li>
+        <li><a href="#"><span class="dot"></span> Boletos</a></li>
+      </ul>
+      <div class="panel-side__foot">
+        <small>Sesión activa</small><br>
+        <strong id="saludo-dinamico" style="color: var(--gold-soft);">Cargando...</strong><br>
+        <small id="reloj-dinamico" style="color: var(--cream-dim); font-size: 0.75rem; display: block; margin-top: 4px;">--:--</small>
+        <a href="#" onclick="logout()" style="color: var(--cream-dim); font-size: .8rem; margin-top: 8px; display: inline-block;">Cerrar sesión</a>
+      </div>
+    </aside>
+
+    <main class="panel-main">
+      <div class="panel-topbar">
+        <div>
+          <h1>Miembros</h1>
+          <p>Gestión de miembros del teatro Pleasantville.</p>
+        </div>
+        <a href="index.html" class="btn btn-ghost">Volver al inicio</a>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card"><div class="num" id="stat-total">0</div><div class="label">Miembros registrados</div></div>
+        <div class="stat-card"><div class="num" id="stat-activos">0</div><div class="label">Con cuota al día</div></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-card__head"><h2>Listado de miembros</h2></div>
+
+        <div style="padding: 1rem 1.4rem; background: var(--bg-alt); border-bottom: 1px solid var(--line);">
+          <p style="margin: 0 0 .6rem; font-size: .82rem; color: var(--ink-soft); font-weight: 600; text-transform: uppercase;">Buscar por:</p>
+          <div style="display: flex; gap: 1.2rem; flex-wrap: wrap; margin-bottom: .8rem;">
+            <label style="display: flex; align-items: center; gap: .4rem; font-size: .88rem; cursor: pointer;">
+              <input type="radio" name="criterio" value="nombre" checked style="accent-color: var(--wine);" /> Nombre
+            </label>
+            <label style="display: flex; align-items: center; gap: .4rem; font-size: .88rem; cursor: pointer;">
+              <input type="radio" name="criterio" value="apellido" style="accent-color: var(--wine);" /> Apellido
+            </label>
+            <label style="display: flex; align-items: center; gap: .4rem; font-size: .88rem; cursor: pointer;">
+              <input type="radio" name="criterio" value="email" style="accent-color: var(--wine);" /> Email
+            </label>
+          </div>
+          <div class="search-add-row" style="padding: 0; background: transparent;">
+            <input type="text" class="search-box" id="search-input" placeholder="Escribe para buscar..." />
+            <button class="btn btn-primary" id="btn-nuevo-miembro">+ Nuevo miembro</button>
+          </div>
+        </div>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Apellido</th>
+              <th>Email</th>
+              <th>Teléfono</th>
+              <th>Ciudad</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="6" style="text-align:center; padding: 2rem;">Cargando miembros...</td></tr>
+          </tbody>
+        </table>
+
+        <div class="panel-card__foot"><span>Datos cargados desde la base de datos.</span></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal unificado -->
+  <div class="modal-backdrop">
+    <div class="modal" style="max-width: 600px;">
+      <h3 id="modal-title">Alta de miembro</h3>
+      <form id="form-miembro">
+        <input type="hidden" id="f_id" value="" />
+
+        <div class="field-row">
+          <div class="field">
+            <label for="f_nombre">Nombre</label>
+            <input type="text" id="f_nombre" required placeholder="Ej. María" />
+          </div>
+          <div class="field">
+            <label for="f_apellido">Primer apellido</label>
+            <input type="text" id="f_apellido" required placeholder="Ej. Reyes" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="f_email">Email</label>
+            <input type="email" id="f_email" required placeholder="correo@ejemplo.com" />
+          </div>
+          <div class="field">
+            <label for="f_telefono">Teléfono</label>
+            <input type="tel" id="f_telefono" required placeholder="10 dígitos" maxlength="10" />
+          </div>
+        </div>
+
+        <h4 style="margin: 1.2rem 0 .6rem; color: var(--wine); font-size: .95rem;">Dirección</h4>
+        <div class="field-row">
+          <div class="field" style="flex: 2;">
+            <label for="f_calle">Calle</label>
+            <input type="text" id="f_calle" required />
+          </div>
+          <div class="field" style="flex: 1;">
+            <label for="f_numero">Número</label>
+            <input type="text" id="f_numero" required />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="f_colonia">Colonia</label>
+            <input type="text" id="f_colonia" required />
+          </div>
+          <div class="field">
+            <label for="f_ciudad">Ciudad</label>
+            <input type="text" id="f_ciudad" required />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="f_estado">Estado</label>
+            <select id="f_estado" required>
+              <option value="">Selecciona...</option>
+              <option value="Aguascalientes">Aguascalientes</option>
+              <option value="Baja California">Baja California</option>
+              <option value="Baja California Sur">Baja California Sur</option>
+              <option value="Campeche">Campeche</option>
+              <option value="Chiapas">Chiapas</option>
+              <option value="Chihuahua">Chihuahua</option>
+              <option value="Ciudad de México">Ciudad de México</option>
+              <option value="Coahuila">Coahuila</option>
+              <option value="Colima">Colima</option>
+              <option value="Durango">Durango</option>
+              <option value="Estado de México">Estado de México</option>
+              <option value="Guanajuato">Guanajuato</option>
+              <option value="Guerrero">Guerrero</option>
+              <option value="Hidalgo">Hidalgo</option>
+              <option value="Jalisco">Jalisco</option>
+              <option value="Michoacán">Michoacán</option>
+              <option value="Morelos">Morelos</option>
+              <option value="Nayarit">Nayarit</option>
+              <option value="Nuevo León">Nuevo León</option>
+              <option value="Oaxaca">Oaxaca</option>
+              <option value="Puebla">Puebla</option>
+              <option value="Querétaro">Querétaro</option>
+              <option value="Quintana Roo">Quintana Roo</option>
+              <option value="San Luis Potosí">San Luis Potosí</option>
+              <option value="Sinaloa">Sinaloa</option>
+              <option value="Sonora">Sonora</option>
+              <option value="Tabasco">Tabasco</option>
+              <option value="Tamaulipas">Tamaulipas</option>
+              <option value="Tlaxcala">Tlaxcala</option>
+              <option value="Veracruz">Veracruz</option>
+              <option value="Yucatán">Yucatán</option>
+              <option value="Zacatecas">Zacatecas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f_cp">Código Postal</label>
+            <input type="text" id="f_cp" required maxlength="5" placeholder="5 dígitos" />
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="btn-cancelar">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar miembro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API = '../api/miembros.php';
+
+    // Saludo dinámico y reloj
+    function actualizarSaludoYReloj() {
+      const user = JSON.parse(localStorage.getItem('teatro_user') || '{}');
+      const nombre = user.nombre || 'Usuario';
+      const ahora = new Date();
+      const hora = ahora.getHours();
+      let saludo = 'Buenas noches';
+      if (hora >= 6 && hora < 12) saludo = 'Buenos días';
+      else if (hora >= 12 && hora < 19) saludo = 'Buenas tardes';
+      const saludoEl = document.getElementById('saludo-dinamico');
+      if (saludoEl) saludoEl.textContent = `${saludo}, ${nombre}`;
+      const relojEl = document.getElementById('reloj-dinamico');
+      if (relojEl) {
+        const h = ahora.getHours().toString().padStart(2, '0');
+        const m = ahora.getMinutes().toString().padStart(2, '0');
+        const fecha = ahora.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+        relojEl.innerHTML = `${h}:${m} <br> ${fecha}`;
+      }
+    }
+    actualizarSaludoYReloj();
+    setInterval(actualizarSaludoYReloj, 60000);
+
+    function logout() {
+      localStorage.removeItem('teatro_token');
+      localStorage.removeItem('teatro_user');
+      window.location.href = 'login.html';
+    }
+
+    function getAuthHeaders(isJson = true) {
+      const headers = { 'Authorization': 'Bearer ' + localStorage.getItem('teatro_token') };
+      if (isJson) headers['Content-Type'] = 'application/json';
+      return headers;
+    }
+
+    async function authFetch(url, options = {}) {
+      options.headers = { ...getAuthHeaders(options.body ? true : false), ...(options.headers || {}) };
+      const r = await fetch(url, options);
+      if (r.status === 401) { logout(); return; }
+      return r.json();
+    }
+
+    document.getElementById('btn-nuevo-miembro').addEventListener('click', () => {
+      document.getElementById('modal-title').textContent = 'Alta de miembro';
+      document.getElementById('form-miembro').reset();
+      document.getElementById('f_id').value = '';
+      document.querySelector('.modal-backdrop').classList.add('open');
+    });
+
+    document.getElementById('btn-cancelar').addEventListener('click', () => {
+      document.querySelector('.modal-backdrop').classList.remove('open');
+    });
+
+    document.querySelector('.modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.classList.contains('modal-backdrop')) {
+        document.querySelector('.modal-backdrop').classList.remove('open');
+      }
+    });
+
+    async function cargarTabla() {
+      const q = document.getElementById('search-input').value || '';
+      const j = await authFetch(`${API}?q=${encodeURIComponent(q)}`);
+      const tbody = document.querySelector('.data-table tbody');
+      tbody.innerHTML = j.data.map(m => `
+        <tr>
+          <td><strong>${m.nombre}</strong></td>
+          <td>${m.primer_apellido}</td>
+          <td>${m.email}</td>
+          <td>${m.telefono}</td>
+          <td>${m.ciudad || '-'}</td>
+          <td class="row-actions">
+            <button class="icon-btn" onclick="editar(${m.id_miembro})" title="Editar">✎</button>
+            <button class="icon-btn danger" onclick="eliminar(${m.id_miembro}, '${m.nombre} ${m.primer_apellido}')" title="Eliminar">✕</button>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="6">Sin resultados.</td></tr>';
+
+      document.getElementById('stat-total').textContent = j.data.length;
+      document.getElementById('stat-activos').textContent = j.data.filter(m => m.anio_cuota == new Date().getFullYear()).length;
+    }
+
+    function validarForm() {
+      const errs = [];
+      const soloLetras = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s.]+$/;
+      const nombre = document.getElementById('f_nombre').value.trim();
+      const apellido = document.getElementById('f_apellido').value.trim();
+      const email = document.getElementById('f_email').value.trim();
+      const tel = document.getElementById('f_telefono').value.trim();
+      const cp = document.getElementById('f_cp').value.trim();
+
+      if (!nombre) errs.push('El nombre es obligatorio.');
+      else if (!soloLetras.test(nombre)) errs.push('El nombre solo permite letras, espacios y puntos.');
+
+      if (!apellido) errs.push('El apellido es obligatorio.');
+      else if (!soloLetras.test(apellido)) errs.push('El apellido solo permite letras, espacios y puntos.');
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.push('Email inválido.');
+      if (!/^\d{10}$/.test(tel)) errs.push('Teléfono debe tener 10 dígitos.');
+      if (!document.getElementById('f_calle').value.trim()) errs.push('Calle obligatoria.');
+      if (!document.getElementById('f_numero').value.trim()) errs.push('Número obligatorio.');
+      if (!document.getElementById('f_colonia').value.trim()) errs.push('Colonia obligatoria.');
+      if (!document.getElementById('f_ciudad').value.trim()) errs.push('Ciudad obligatoria.');
+      if (!document.getElementById('f_estado').value) errs.push('Selecciona un estado.');
+      if (!/^\d{5}$/.test(cp)) errs.push('CP inválido (5 dígitos).');
+
+      if (errs.length) { alert('⚠️ Corrige:\n• ' + errs.join('\n• ')); return false; }
+      return true;
+    }
+
+    async function guardar(e) {
+      e.preventDefault();
+      if (!validarForm()) return;
+      const id = document.getElementById('f_id').value;
+      const body = JSON.stringify({
+        nombre: document.getElementById('f_nombre').value,
+        apellido: document.getElementById('f_apellido').value,
+        email: document.getElementById('f_email').value,
+        telefono: document.getElementById('f_telefono').value,
+        calle: document.getElementById('f_calle').value,
+        numero: document.getElementById('f_numero').value,
+        colonia: document.getElementById('f_colonia').value,
+        ciudad: document.getElementById('f_ciudad').value,
+        estado: document.getElementById('f_estado').value,
+        cp: document.getElementById('f_cp').value
+      });
+      const j = await authFetch(id ? `${API}?id=${id}` : API, {
+        method: id ? 'PUT' : 'POST', body
+      });
+      if (j.ok) {
+        document.querySelector('.modal-backdrop').classList.remove('open');
+        cargarTabla();
+      } else alert('❌ ' + (j.errores ? j.errores.join('\n') : j.msg));
+    }
+
+    async function editar(id) {
+      const j = await authFetch(API);
+      const m = j.data.find(x => x.id_miembro == id);
+      if (!m) return;
+      document.getElementById('modal-title').textContent = 'Editar miembro';
+      document.getElementById('f_id').value = id;
+      document.getElementById('f_nombre').value = m.nombre;
+      document.getElementById('f_apellido').value = m.primer_apellido;
+      document.getElementById('f_email').value = m.email;
+      document.getElementById('f_telefono').value = m.telefono;
+      document.getElementById('f_calle').value = m.calle || '';
+      document.getElementById('f_numero').value = m.numero_ext || '';
+      document.getElementById('f_colonia').value = m.colonia || '';
+      document.getElementById('f_ciudad').value = m.ciudad || '';
+      document.getElementById('f_estado').value = m.estado || '';
+      document.getElementById('f_cp').value = m.cp || '';
+      document.querySelector('.modal-backdrop').classList.add('open');
+    }
+
+    async function eliminar(id, nombre) {
+      if (!confirm(`¿Eliminar al miembro "${nombre}"?`)) return;
+      const j = await authFetch(`${API}?id=${id}`, { method: 'DELETE' });
+      alert(j.ok ? '🗑️ ' + j.msg : '⛔ ' + j.msg);
+      if (j.ok) cargarTabla();
+    }
+
+    document.getElementById('search-input').addEventListener('input', () => {
+      clearTimeout(window._t);
+      window._t = setTimeout(cargarTabla, 300);
+    });
+
+    document.getElementById('form-miembro').addEventListener('submit', guardar);
+
+    cargarTabla();
+  </script>
+</body>
+</html>
