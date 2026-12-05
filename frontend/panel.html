@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Panel — Producciones | Teatro Pleasantville</title>
   <link rel="stylesheet" href="css/style.css" />
+  <!-- implementacion del JQuery -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 </head>
 <body>
   
-  <!-- 🔒 PROTECCIÓN JWT: Si no hay token, regresa al login -->
   <script>
     if (!localStorage.getItem('teatro_token')) {
       window.location.href = 'login.html';
@@ -32,7 +33,7 @@
         <li><a href="#"><span class="dot"></span> Participación / reparto</a></li>
 
         <li class="group-label">Membresía</li>
-        <li><a href="#"><span class="dot"></span> Miembros</a></li>
+        <li><a href="miembros.html"><span class="dot"></span> Miembros</a></li>
         <li><a href="#"><span class="dot"></span> Oficiales</a></li>
 
         <li class="group-label">Taquilla</li>
@@ -42,10 +43,9 @@
 
       <div class="panel-side__foot">
         <small>Sesión activa</small><br>
-        <!-- ✅ SALUDO DINÁMICO Y RELOJ -->
         <strong id="saludo-dinamico" style="color: var(--gold-soft);">Cargando...</strong><br>
         <small id="reloj-dinamico" style="color: var(--cream-dim); font-size: 0.75rem; display: block; margin-top: 4px;">--:--</small>
-        <a href="#" onclick="logout()" style="color: var(--cream-dim); font-size: .8rem; margin-top: 8px; display: inline-block;">Cerrar sesión</a>
+        <a href="#" id="btn-logout-link" style="color: var(--cream-dim); font-size: .8rem; margin-top: 8px; display: inline-block;">Cerrar sesión</a>
       </div>
     </aside>
 
@@ -193,76 +193,77 @@
     let filtroEstado = 'todas';
     let criterioBusqueda = 'obra';
 
-    // ✅ SALUDO DINÁMICO Y RELOJ
+    // Saludo dinámico y reloj con jQuery
     function actualizarSaludoYReloj() {
       const user = JSON.parse(localStorage.getItem('teatro_user') || '{}');
       const nombre = user.nombre || 'Usuario';
-      
       const ahora = new Date();
       const hora = ahora.getHours();
-      
       let saludo = 'Buenas noches';
       if (hora >= 6 && hora < 12) saludo = 'Buenos días';
       else if (hora >= 12 && hora < 19) saludo = 'Buenas tardes';
-      
-      const saludoEl = document.getElementById('saludo-dinamico');
-      if (saludoEl) saludoEl.textContent = `${saludo}, ${nombre}`;
-      
-      const relojEl = document.getElementById('reloj-dinamico');
-      if (relojEl) {
-        const horas = ahora.getHours().toString().padStart(2, '0');
-        const minutos = ahora.getMinutes().toString().padStart(2, '0');
-        const fecha = ahora.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
-        relojEl.innerHTML = `${horas}:${minutos} <br> ${fecha}`;
-      }
+      $('#saludo-dinamico').text(`${saludo}, ${nombre}`);
+      const horas = ahora.getHours().toString().padStart(2, '0');
+      const minutos = ahora.getMinutes().toString().padStart(2, '0');
+      const fecha = ahora.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+      $('#reloj-dinamico').html(`${horas}:${minutos} <br> ${fecha}`);
     }
     actualizarSaludoYReloj();
-    setInterval(actualizarSaludoYReloj, 60000); // Se actualiza cada minuto
+    setInterval(actualizarSaludoYReloj, 60000);
 
-    // Cerrar sesión
-    function logout() {
-      localStorage.removeItem('teatro_token');
-      localStorage.removeItem('teatro_user');
-      window.location.href = 'login.html';
-    }
+    // Cerrar sesión con jQuery
+    $('#btn-logout-link').on('click', function(e) {
+      e.preventDefault();
+      if (confirm('¿Cerrar sesión?')) {
+        localStorage.removeItem('teatro_token');
+        localStorage.removeItem('teatro_user');
+        window.location.href = 'login.html';
+      }
+    });
 
-    // 🔒 FUNCIÓN HELPER PARA OBTENER HEADERS CON TOKEN
     function getAuthHeaders(isJson = true) {
       const headers = { 'Authorization': 'Bearer ' + localStorage.getItem('teatro_token') };
       if (isJson) headers['Content-Type'] = 'application/json';
       return headers;
     }
 
-    document.getElementById('btn-nueva-produccion').addEventListener('click', () => {
-      document.getElementById('modal-title').textContent = 'Alta de producción';
-      document.getElementById('form-produccion').reset();
-      document.getElementById('f_id').value = '';
+    // Abrir modal con jQuery
+    $('#btn-nueva-produccion').on('click', function() {
+      $('#modal-title').text('Alta de producción');
+      $('#form-produccion')[0].reset();
+      $('#f_id').val('');
       cargarOpciones();
-      document.querySelector('.modal-backdrop').classList.add('open');
+      $('.modal-backdrop').addClass('open');
     });
 
-    document.getElementById('btn-cancelar').addEventListener('click', () => {
-      document.querySelector('.modal-backdrop').classList.remove('open');
+    // Cerrar modal con jQuery
+    $('#btn-cancelar').on('click', function() {
+      $('.modal-backdrop').removeClass('open');
     });
 
-    document.querySelector('.modal-backdrop').addEventListener('click', (e) => {
-      if (e.target.classList.contains('modal-backdrop')) {
-        document.querySelector('.modal-backdrop').classList.remove('open');
+    $('.modal-backdrop').on('click', function(e) {
+      if ($(e.target).hasClass('modal-backdrop')) {
+        $('.modal-backdrop').removeClass('open');
       }
     });
 
-    // Cargar tabla con filtros y TOKEN
+    // Cargar tabla con jQuery
     async function cargarTabla() {
-      const q = document.getElementById('search-input').value || '';
+      const q = $('#search-input').val() || '';
       const r = await fetch(`${API}?estado=${filtroEstado}&q=${encodeURIComponent(q)}&criterio=${criterioBusqueda}`, {
         headers: getAuthHeaders(false)
       });
       const j = await r.json();
       
-      if (!j.ok && r.status === 401) { logout(); return; }
+      if (!j.ok && r.status === 401) {
+        localStorage.removeItem('teatro_token');
+        localStorage.removeItem('teatro_user');
+        window.location.href = 'login.html';
+        return;
+      }
 
-      const tbody = document.querySelector('.data-table tbody');
-      tbody.innerHTML = j.data.map(p => `
+      const tbody = $('.data-table tbody');
+      tbody.html(j.data.map(p => `
         <tr>
           <td>${p.obra}</td>
           <td>${p.temporada}</td>
@@ -273,44 +274,48 @@
             <button class="icon-btn" onclick="editar(${p.id_produccion})" title="Editar">✎</button>
             <button class="icon-btn danger" onclick="eliminar(${p.id_produccion}, '${p.obra.replace(/'/g,"\\'")}')" title="Eliminar">✕</button>
           </td>
-        </tr>`).join('') || '<tr><td colspan="6">Sin resultados.</td></tr>';
+        </tr>`).join('') || '<tr><td colspan="6">Sin resultados.</td></tr>');
 
-      document.getElementById('stat-total').textContent = j.data.length;
-      document.getElementById('stat-activas').textContent = j.data.filter(p => p.estado === 'activa').length;
-      document.getElementById('stat-finalizadas').textContent = j.data.filter(p => p.estado === 'finalizada').length;
+      $('#stat-total').text(j.data.length);
+      $('#stat-activas').text(j.data.filter(p => p.estado === 'activa').length);
+      $('#stat-finalizadas').text(j.data.filter(p => p.estado === 'finalizada').length);
     }
 
     async function cargarOpciones() {
       const r = await fetch(`${API}?ref=opciones`, { headers: getAuthHeaders(false) });
       const j = await r.json();
-      document.getElementById('f_obra').innerHTML =
+      $('#f_obra').html(
         '<option value="">Selecciona una obra...</option>' +
-        j.data.obras.map(o => `<option value="${o.id_obra}">${o.titulo}</option>`).join('');
-      document.getElementById('f_productor').innerHTML =
+        j.data.obras.map(o => `<option value="${o.id_obra}">${o.titulo}</option>`).join('')
+      );
+      $('#f_productor').html(
         '<option value="">Selecciona un miembro...</option>' +
-        j.data.miembros.map(m => `<option value="${m.id_miembro}">${m.nombre} ${m.primer_apellido}</option>`).join('');
+        j.data.miembros.map(m => `<option value="${m.id_miembro}">${m.nombre} ${m.primer_apellido}</option>`).join('')
+      );
     }
 
+    // Validación con jQuery
     function validarForm() {
       const errs = [];
-      const anio = document.getElementById('f_anio').value;
+      const anio = $('#f_anio').val();
       if (!/^\d{4}$/.test(anio) || anio < 2000 || anio > 2100) errs.push('Año inválido (4 dígitos, 2000-2100).');
-      if (!document.getElementById('f_obra').value) errs.push('Selecciona una obra.');
-      if (!document.getElementById('f_productor').value) errs.push('Selecciona un productor.');
+      if (!$('#f_obra').val()) errs.push('Selecciona una obra.');
+      if (!$('#f_productor').val()) errs.push('Selecciona un productor.');
       if (errs.length) { alert('⚠️ Corrige:\n• ' + errs.join('\n• ')); return false; }
       return true;
     }
 
+    // Guardar con jQuery
     async function guardar(e) {
       e.preventDefault();
       if (!validarForm()) return;
-      const id = document.getElementById('f_id').value;
+      const id = $('#f_id').val();
       const body = JSON.stringify({
-        id_obra: document.getElementById('f_obra').value,
-        temporada: document.getElementById('f_temporada').value,
-        anio: document.getElementById('f_anio').value,
-        id_productor: document.getElementById('f_productor').value,
-        estado: document.getElementById('f_estado').value
+        id_obra: $('#f_obra').val(),
+        temporada: $('#f_temporada').val(),
+        anio: $('#f_anio').val(),
+        id_productor: $('#f_productor').val(),
+        estado: $('#f_estado').val()
       });
       
       const r = await fetch(id ? `${API}?id=${id}` : API, {
@@ -320,32 +325,39 @@
       });
       const j = await r.json();
       
-      if (!j.ok && r.status === 401) { logout(); return; }
+      if (!j.ok && r.status === 401) {
+        localStorage.removeItem('teatro_token');
+        localStorage.removeItem('teatro_user');
+        window.location.href = 'login.html';
+        return;
+      }
 
       if (j.ok) { 
-        document.querySelector('.modal-backdrop').classList.remove('open'); 
+        $('.modal-backdrop').removeClass('open'); 
         cargarTabla(); 
       } else {
         alert('❌ ' + (j.errores ? j.errores.join('\n') : j.msg));
       }
     }
 
+    // Editar con jQuery
     async function editar(id) {
       const r = await fetch(`${API}?estado=todas`, { headers: getAuthHeaders(false) });
       const j = await r.json();
       const p = j.data.find(x => x.id_produccion == id);
       if (!p) return;
-      document.getElementById('modal-title').textContent = 'Editar producción';
-      document.getElementById('f_id').value = id;
-      document.getElementById('f_anio').value = p.año;
-      document.getElementById('f_temporada').value = p.temporada;
-      document.getElementById('f_estado').value = p.estado;
+      $('#modal-title').text('Editar producción');
+      $('#f_id').val(id);
+      $('#f_anio').val(p.año);
+      $('#f_temporada').val(p.temporada);
+      $('#f_estado').val(p.estado);
       await cargarOpciones();
-      document.getElementById('f_obra').value = p.id_obra || '';
-      document.getElementById('f_productor').value = p.id_productor || '';
-      document.querySelector('.modal-backdrop').classList.add('open');
+      $('#f_obra').val(p.id_obra || '');
+      $('#f_productor').val(p.id_productor || '');
+      $('.modal-backdrop').addClass('open');
     }
 
+    // Eliminar
     async function eliminar(id, obra) {
       if (!confirm(`¿Eliminar la producción "${obra}"?\n\nEsta acción es permanente.`)) return;
       const r = await fetch(`${API}?id=${id}`, { 
@@ -354,31 +366,39 @@
       });
       const j = await r.json();
       
-      if (!j.ok && r.status === 401) { logout(); return; }
+      if (!j.ok && r.status === 401) {
+        localStorage.removeItem('teatro_token');
+        localStorage.removeItem('teatro_user');
+        window.location.href = 'login.html';
+        return;
+      }
 
       alert(j.ok ? '🗑️ ' + j.msg : '⛔ ' + j.msg);
       if (j.ok) cargarTabla();
     }
 
-    document.querySelectorAll('.tab-row button').forEach(b => b.addEventListener('click', () => {
-      document.querySelectorAll('.tab-row button').forEach(x => x.classList.remove('active'));
-      b.classList.add('active');
-      filtroEstado = b.textContent.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    // Tabs de filtro con jQuery
+    $('.tab-row button').on('click', function() {
+      $('.tab-row button').removeClass('active');
+      $(this).addClass('active');
+      filtroEstado = $(this).text().trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
       if (filtroEstado === 'planeacion' || filtroEstado === 'planeación') filtroEstado = 'planeacion';
       cargarTabla();
-    }));
+    });
 
-    document.querySelectorAll('input[name="criterio"]').forEach(r => r.addEventListener('change', () => {
-      criterioBusqueda = r.value;
+    // Radio buttons con jQuery
+    $('input[name="criterio"]').on('change', function() {
+      criterioBusqueda = $(this).val();
       cargarTabla();
-    }));
+    });
 
-    document.getElementById('search-input').addEventListener('input', () => { 
+    // Buscador con jQuery
+    $('#search-input').on('input', function() { 
       clearTimeout(window._t); 
       window._t = setTimeout(cargarTabla, 300); 
     });
 
-    document.getElementById('form-produccion').addEventListener('submit', guardar);
+    $('#form-produccion').on('submit', guardar);
 
     cargarOpciones();
     cargarTabla();
