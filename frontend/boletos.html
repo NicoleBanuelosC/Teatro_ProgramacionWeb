@@ -81,7 +81,7 @@
     $.getJSON(API, function(res) {
       if (res.ok) {
         let opts = '<option value="">Selecciona una función...</option>';
-        res.data.forEach(r => opts += `<option value="${r.id_representacion}">${r.obra} - ${r.fecha} ${r.hora} (${r.teatro})</option>`);
+        res.data.forEach(r => opts += `<option value="${r.id_representacion}">${r.obra} - ${r.fecha} ${r.hora}</option>`);
         $('#select-rep').html(opts);
       }
     });

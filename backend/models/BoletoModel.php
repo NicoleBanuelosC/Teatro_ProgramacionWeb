@@ -59,7 +59,7 @@ class BoletoModel {
     // Lista las representaciones disponibles
     public function obtenerRepresentaciones() {
         $st = $this->pdo->query("
-            SELECT r.id_representacion, o.titulo AS obra, r.fecha, r.hora, r.teatro
+            SELECT r.id_representacion, o.titulo AS obra, r.fecha, r.hora
             FROM representacion r
             JOIN produccion p ON r.id_produccion = p.id_produccion
             JOIN obra o ON p.id_obra = o.id_obra
