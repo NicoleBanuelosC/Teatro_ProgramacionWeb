@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Panel — Miembros | Teatro Pleasantville</title>
   <link rel="stylesheet" href="css/style.css" />
+  <!-- se uso JQuery, lo de la biblioteca de los talleres vistos en clase-->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 </head>
 <body>
 
@@ -30,7 +32,7 @@
         <small>Sesión activa</small><br>
         <strong id="saludo-dinamico" style="color: var(--gold-soft);">Cargando...</strong><br>
         <small id="reloj-dinamico" style="color: var(--cream-dim); font-size: 0.75rem; display: block; margin-top: 4px;">--:--</small>
-        <a href="#" onclick="logout()" style="color: var(--cream-dim); font-size: .8rem; margin-top: 8px; display: inline-block;">Cerrar sesión</a>
+        <a href="#" id="btn-logout-link" style="color: var(--cream-dim); font-size: .8rem; margin-top: 8px; display: inline-block;">Cerrar sesión</a>
       </div>
     </aside>
 
@@ -199,7 +201,7 @@
   <script>
     const API = '../api/miembros.php';
 
-    // Saludo dinámico y reloj
+    // Saludo dinámico y reloj con jQuery
     function actualizarSaludoYReloj() {
       const user = JSON.parse(localStorage.getItem('teatro_user') || '{}');
       const nombre = user.nombre || 'Usuario';
@@ -208,24 +210,24 @@
       let saludo = 'Buenas noches';
       if (hora >= 6 && hora < 12) saludo = 'Buenos días';
       else if (hora >= 12 && hora < 19) saludo = 'Buenas tardes';
-      const saludoEl = document.getElementById('saludo-dinamico');
-      if (saludoEl) saludoEl.textContent = `${saludo}, ${nombre}`;
-      const relojEl = document.getElementById('reloj-dinamico');
-      if (relojEl) {
-        const h = ahora.getHours().toString().padStart(2, '0');
-        const m = ahora.getMinutes().toString().padStart(2, '0');
-        const fecha = ahora.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
-        relojEl.innerHTML = `${h}:${m} <br> ${fecha}`;
-      }
+      $('#saludo-dinamico').text(`${saludo}, ${nombre}`);
+      const h = ahora.getHours().toString().padStart(2, '0');
+      const m = ahora.getMinutes().toString().padStart(2, '0');
+      const fecha = ahora.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+      $('#reloj-dinamico').html(`${h}:${m} <br> ${fecha}`);
     }
     actualizarSaludoYReloj();
     setInterval(actualizarSaludoYReloj, 60000);
 
-    function logout() {
-      localStorage.removeItem('teatro_token');
-      localStorage.removeItem('teatro_user');
-      window.location.href = 'login.html';
-    }
+    // cerrar sesión con jQuery
+    $('#btn-logout-link').on('click', function(e) {
+      e.preventDefault();
+      if (confirm('¿Cerrar sesión?')) {
+        localStorage.removeItem('teatro_token');
+        localStorage.removeItem('teatro_user');
+        window.location.href = 'login.html';
+      }
+    });
 
     function getAuthHeaders(isJson = true) {
       const headers = { 'Authorization': 'Bearer ' + localStorage.getItem('teatro_token') };
@@ -236,32 +238,40 @@
     async function authFetch(url, options = {}) {
       options.headers = { ...getAuthHeaders(options.body ? true : false), ...(options.headers || {}) };
       const r = await fetch(url, options);
-      if (r.status === 401) { logout(); return; }
+      if (r.status === 401) {
+        localStorage.removeItem('teatro_token');
+        localStorage.removeItem('teatro_user');
+        window.location.href = 'login.html';
+        return;
+      }
       return r.json();
     }
 
-    document.getElementById('btn-nuevo-miembro').addEventListener('click', () => {
-      document.getElementById('modal-title').textContent = 'Alta de miembro';
-      document.getElementById('form-miembro').reset();
-      document.getElementById('f_id').value = '';
-      document.querySelector('.modal-backdrop').classList.add('open');
+    // Abrir modal con jQuery
+    $('#btn-nuevo-miembro').on('click', function() {
+      $('#modal-title').text('Alta de miembro');
+      $('#form-miembro')[0].reset();
+      $('#f_id').val('');
+      $('.modal-backdrop').addClass('open');
     });
 
-    document.getElementById('btn-cancelar').addEventListener('click', () => {
-      document.querySelector('.modal-backdrop').classList.remove('open');
+    // Cerrar modal con jQuery
+    $('#btn-cancelar').on('click', function() {
+      $('.modal-backdrop').removeClass('open');
     });
 
-    document.querySelector('.modal-backdrop').addEventListener('click', (e) => {
-      if (e.target.classList.contains('modal-backdrop')) {
-        document.querySelector('.modal-backdrop').classList.remove('open');
+    $('.modal-backdrop').on('click', function(e) {
+      if ($(e.target).hasClass('modal-backdrop')) {
+        $('.modal-backdrop').removeClass('open');
       }
     });
 
+    // Cargar tabla
     async function cargarTabla() {
-      const q = document.getElementById('search-input').value || '';
+      const q = $('#search-input').val() || '';
       const j = await authFetch(`${API}?q=${encodeURIComponent(q)}`);
-      const tbody = document.querySelector('.data-table tbody');
-      tbody.innerHTML = j.data.map(m => `
+      const tbody = $('.data-table tbody');
+      tbody.html(j.data.map(m => `
         <tr>
           <td><strong>${m.nombre}</strong></td>
           <td>${m.primer_apellido}</td>
@@ -272,20 +282,20 @@
             <button class="icon-btn" onclick="editar(${m.id_miembro})" title="Editar">✎</button>
             <button class="icon-btn danger" onclick="eliminar(${m.id_miembro}, '${m.nombre} ${m.primer_apellido}')" title="Eliminar">✕</button>
           </td>
-        </tr>`).join('') || '<tr><td colspan="6">Sin resultados.</td></tr>';
+        </tr>`).join('') || '<tr><td colspan="6">Sin resultados.</td></tr>');
 
-      document.getElementById('stat-total').textContent = j.data.length;
-      document.getElementById('stat-activos').textContent = j.data.filter(m => m.anio_cuota == new Date().getFullYear()).length;
+      $('#stat-total').text(j.data.length);
+      $('#stat-activos').text(j.data.filter(m => m.anio_cuota == new Date().getFullYear()).length);
     }
 
     function validarForm() {
       const errs = [];
       const soloLetras = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s.]+$/;
-      const nombre = document.getElementById('f_nombre').value.trim();
-      const apellido = document.getElementById('f_apellido').value.trim();
-      const email = document.getElementById('f_email').value.trim();
-      const tel = document.getElementById('f_telefono').value.trim();
-      const cp = document.getElementById('f_cp').value.trim();
+      const nombre = $('#f_nombre').val().trim();
+      const apellido = $('#f_apellido').val().trim();
+      const email = $('#f_email').val().trim();
+      const tel = $('#f_telefono').val().trim();
+      const cp = $('#f_cp').val().trim();
 
       if (!nombre) errs.push('El nombre es obligatorio.');
       else if (!soloLetras.test(nombre)) errs.push('El nombre solo permite letras, espacios y puntos.');
@@ -295,11 +305,11 @@
 
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.push('Email inválido.');
       if (!/^\d{10}$/.test(tel)) errs.push('Teléfono debe tener 10 dígitos.');
-      if (!document.getElementById('f_calle').value.trim()) errs.push('Calle obligatoria.');
-      if (!document.getElementById('f_numero').value.trim()) errs.push('Número obligatorio.');
-      if (!document.getElementById('f_colonia').value.trim()) errs.push('Colonia obligatoria.');
-      if (!document.getElementById('f_ciudad').value.trim()) errs.push('Ciudad obligatoria.');
-      if (!document.getElementById('f_estado').value) errs.push('Selecciona un estado.');
+      if (!$('#f_calle').val().trim()) errs.push('Calle obligatoria.');
+      if (!$('#f_numero').val().trim()) errs.push('Número obligatorio.');
+      if (!$('#f_colonia').val().trim()) errs.push('Colonia obligatoria.');
+      if (!$('#f_ciudad').val().trim()) errs.push('Ciudad obligatoria.');
+      if (!$('#f_estado').val()) errs.push('Selecciona un estado.');
       if (!/^\d{5}$/.test(cp)) errs.push('CP inválido (5 dígitos).');
 
       if (errs.length) { alert('⚠️ Corrige:\n• ' + errs.join('\n• ')); return false; }
@@ -309,24 +319,24 @@
     async function guardar(e) {
       e.preventDefault();
       if (!validarForm()) return;
-      const id = document.getElementById('f_id').value;
+      const id = $('#f_id').val();
       const body = JSON.stringify({
-        nombre: document.getElementById('f_nombre').value,
-        apellido: document.getElementById('f_apellido').value,
-        email: document.getElementById('f_email').value,
-        telefono: document.getElementById('f_telefono').value,
-        calle: document.getElementById('f_calle').value,
-        numero: document.getElementById('f_numero').value,
-        colonia: document.getElementById('f_colonia').value,
-        ciudad: document.getElementById('f_ciudad').value,
-        estado: document.getElementById('f_estado').value,
-        cp: document.getElementById('f_cp').value
+        nombre: $('#f_nombre').val(),
+        apellido: $('#f_apellido').val(),
+        email: $('#f_email').val(),
+        telefono: $('#f_telefono').val(),
+        calle: $('#f_calle').val(),
+        numero: $('#f_numero').val(),
+        colonia: $('#f_colonia').val(),
+        ciudad: $('#f_ciudad').val(),
+        estado: $('#f_estado').val(),
+        cp: $('#f_cp').val()
       });
       const j = await authFetch(id ? `${API}?id=${id}` : API, {
         method: id ? 'PUT' : 'POST', body
       });
       if (j.ok) {
-        document.querySelector('.modal-backdrop').classList.remove('open');
+        $('.modal-backdrop').removeClass('open');
         cargarTabla();
       } else alert('❌ ' + (j.errores ? j.errores.join('\n') : j.msg));
     }
@@ -335,19 +345,19 @@
       const j = await authFetch(API);
       const m = j.data.find(x => x.id_miembro == id);
       if (!m) return;
-      document.getElementById('modal-title').textContent = 'Editar miembro';
-      document.getElementById('f_id').value = id;
-      document.getElementById('f_nombre').value = m.nombre;
-      document.getElementById('f_apellido').value = m.primer_apellido;
-      document.getElementById('f_email').value = m.email;
-      document.getElementById('f_telefono').value = m.telefono;
-      document.getElementById('f_calle').value = m.calle || '';
-      document.getElementById('f_numero').value = m.numero_ext || '';
-      document.getElementById('f_colonia').value = m.colonia || '';
-      document.getElementById('f_ciudad').value = m.ciudad || '';
-      document.getElementById('f_estado').value = m.estado || '';
-      document.getElementById('f_cp').value = m.cp || '';
-      document.querySelector('.modal-backdrop').classList.add('open');
+      $('#modal-title').text('Editar miembro');
+      $('#f_id').val(id);
+      $('#f_nombre').val(m.nombre);
+      $('#f_apellido').val(m.primer_apellido);
+      $('#f_email').val(m.email);
+      $('#f_telefono').val(m.telefono);
+      $('#f_calle').val(m.calle || '');
+      $('#f_numero').val(m.numero_ext || '');
+      $('#f_colonia').val(m.colonia || '');
+      $('#f_ciudad').val(m.ciudad || '');
+      $('#f_estado').val(m.estado || '');
+      $('#f_cp').val(m.cp || '');
+      $('.modal-backdrop').addClass('open');
     }
 
     async function eliminar(id, nombre) {
@@ -357,12 +367,13 @@
       if (j.ok) cargarTabla();
     }
 
-    document.getElementById('search-input').addEventListener('input', () => {
+    // Buscador con jQuery
+    $('#search-input').on('input', function() {
       clearTimeout(window._t);
       window._t = setTimeout(cargarTabla, 300);
     });
 
-    document.getElementById('form-miembro').addEventListener('submit', guardar);
+    $('#form-miembro').on('submit', guardar);
 
     cargarTabla();
   </script>
