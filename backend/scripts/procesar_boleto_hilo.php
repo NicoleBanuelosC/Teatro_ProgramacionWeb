@@ -1,5 +1,7 @@
 <?php
 
+// En PHP puro no hay hilos reales, pero simulamos con procesos asíncronos
+
 ignore_user_abort(true); // Sigue ejecutándose aunque el usuario cierre la página
 set_time_limit(0); // Sin límite de tiempo
 
