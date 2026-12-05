@@ -8,6 +8,7 @@
 </head>
 <body>
   
+  <!-- 🔒 PROTECCIÓN JWT: Si no hay token, regresa al login -->
   <script>
     if (!localStorage.getItem('teatro_token')) {
       window.location.href = 'login.html';
@@ -17,13 +18,12 @@
   <div class="panel-shell">
     <aside class="panel-side">
       <div class="panel-brand">
-        <span class="brand__mark">TP</span>
-        Teatro Pleasantville
+        <span class="brand__mark">TP</span> Teatro Pleasantville
       </div>
 
       <ul class="panel-nav">
         <li class="group-label">General</li>
-        <li><a href="#"><span class="dot"></span> Panel principal</a></li>
+        <li><a href="index.html"><span class="dot"></span> Panel principal</a></li>
 
         <li class="group-label">Producción</li>
         <li><a href="#" class="active"><span class="dot"></span> Producciones</a></li>
@@ -42,8 +42,10 @@
 
       <div class="panel-side__foot">
         <small>Sesión activa</small><br>
-        <strong id="user-name">Cargando...</strong><br>
-        <a href="#" onclick="logout()" style="color: var(--gold-soft); font-size: .8rem;">Cerrar sesión</a>
+        <!-- ✅ SALUDO DINÁMICO Y RELOJ -->
+        <strong id="saludo-dinamico" style="color: var(--gold-soft);">Cargando...</strong><br>
+        <small id="reloj-dinamico" style="color: var(--cream-dim); font-size: 0.75rem; display: block; margin-top: 4px;">--:--</small>
+        <a href="#" onclick="logout()" style="color: var(--cream-dim); font-size: .8rem; margin-top: 8px; display: inline-block;">Cerrar sesión</a>
       </div>
     </aside>
 
@@ -191,14 +193,44 @@
     let filtroEstado = 'todas';
     let criterioBusqueda = 'obra';
 
-    // Mostrar nombre del usuario y función de logout
-    const user = JSON.parse(localStorage.getItem('teatro_user') || '{}');
-    if (user.nombre) document.getElementById('user-name').textContent = user.nombre;
+    // ✅ SALUDO DINÁMICO Y RELOJ
+    function actualizarSaludoYReloj() {
+      const user = JSON.parse(localStorage.getItem('teatro_user') || '{}');
+      const nombre = user.nombre || 'Usuario';
+      
+      const ahora = new Date();
+      const hora = ahora.getHours();
+      
+      let saludo = 'Buenas noches';
+      if (hora >= 6 && hora < 12) saludo = 'Buenos días';
+      else if (hora >= 12 && hora < 19) saludo = 'Buenas tardes';
+      
+      const saludoEl = document.getElementById('saludo-dinamico');
+      if (saludoEl) saludoEl.textContent = `${saludo}, ${nombre}`;
+      
+      const relojEl = document.getElementById('reloj-dinamico');
+      if (relojEl) {
+        const horas = ahora.getHours().toString().padStart(2, '0');
+        const minutos = ahora.getMinutes().toString().padStart(2, '0');
+        const fecha = ahora.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+        relojEl.innerHTML = `${horas}:${minutos} <br> ${fecha}`;
+      }
+    }
+    actualizarSaludoYReloj();
+    setInterval(actualizarSaludoYReloj, 60000); // Se actualiza cada minuto
 
+    // Cerrar sesión
     function logout() {
       localStorage.removeItem('teatro_token');
       localStorage.removeItem('teatro_user');
       window.location.href = 'login.html';
+    }
+
+    // 🔒 FUNCIÓN HELPER PARA OBTENER HEADERS CON TOKEN
+    function getAuthHeaders(isJson = true) {
+      const headers = { 'Authorization': 'Bearer ' + localStorage.getItem('teatro_token') };
+      if (isJson) headers['Content-Type'] = 'application/json';
+      return headers;
     }
 
     document.getElementById('btn-nueva-produccion').addEventListener('click', () => {
@@ -219,13 +251,6 @@
       }
     });
 
-    // 🔒 FUNCIÓN HELPER PARA OBTENER HEADERS CON TOKEN
-    function getAuthHeaders(isJson = true) {
-      const headers = { 'Authorization': 'Bearer ' + localStorage.getItem('teatro_token') };
-      if (isJson) headers['Content-Type'] = 'application/json';
-      return headers;
-    }
-
     // Cargar tabla con filtros y TOKEN
     async function cargarTabla() {
       const q = document.getElementById('search-input').value || '';
@@ -234,7 +259,7 @@
       });
       const j = await r.json();
       
-      if (!j.ok && r.status === 401) { logout(); return; } // Si el token expiró, logout
+      if (!j.ok && r.status === 401) { logout(); return; }
 
       const tbody = document.querySelector('.data-table tbody');
       tbody.innerHTML = j.data.map(p => `
