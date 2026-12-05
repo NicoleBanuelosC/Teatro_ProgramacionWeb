@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Panel — Obras | Teatro Pleasantville</title>
   <link rel="stylesheet" href="css/style.css" />
+  <!-- implementacion del JQuey -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 </head>
 <body>
 
@@ -142,7 +144,6 @@
     const API = '../api/obras.php';
     let criterioBusqueda = 'titulo';
 
-    // ✅ FUNCIÓN AUTH: envía el token JWT en cada petición
     async function authFetch(url, options = {}) {
       const token = localStorage.getItem('teatro_token');
       options.headers = {
@@ -159,14 +160,14 @@
       return r.json();
     }
 
-    // Mostrar nombre del usuario logueado
+    // Mostrar nombre del usuario con jQuery
     const user = JSON.parse(localStorage.getItem('teatro_user') || '{}');
     if (user.nombre) {
-      document.getElementById('nombre-usuario').textContent = user.nombre;
+      $('#nombre-usuario').text(user.nombre);
     }
 
-    // Cerrar sesión
-    document.getElementById('btn-logout').addEventListener('click', (e) => {
+    // Cerrar sesión con jQuery
+    $('#btn-logout').on('click', function(e) {
       e.preventDefault();
       if (confirm('¿Cerrar sesión?')) {
         localStorage.removeItem('teatro_token');
@@ -175,31 +176,32 @@
       }
     });
 
-    // Alta
-    document.getElementById('btn-nueva-obra').addEventListener('click', () => {
-      document.getElementById('modal-title').textContent = 'Alta de obra';
-      document.getElementById('form-obra').reset();
-      document.getElementById('f_id').value = '';
-      document.querySelector('.modal-backdrop').classList.add('open');
+    // Abrir modal con jQuery
+    $('#btn-nueva-obra').on('click', function() {
+      $('#modal-title').text('Alta de obra');
+      $('#form-obra')[0].reset();
+      $('#f_id').val('');
+      $('.modal-backdrop').addClass('open');
     });
 
-    document.getElementById('btn-cancelar').addEventListener('click', () => {
-      document.querySelector('.modal-backdrop').classList.remove('open');
+    // Cerrar modal con jQuery
+    $('#btn-cancelar').on('click', function() {
+      $('.modal-backdrop').removeClass('open');
     });
 
-    document.querySelector('.modal-backdrop').addEventListener('click', (e) => {
-      if (e.target.classList.contains('modal-backdrop')) {
-        document.querySelector('.modal-backdrop').classList.remove('open');
+    $('.modal-backdrop').on('click', function(e) {
+      if ($(e.target).hasClass('modal-backdrop')) {
+        $('.modal-backdrop').removeClass('open');
       }
     });
 
-    // Cargar tabla
+    // Cargar tabla con jQuery
     async function cargarTabla() {
-      const q = document.getElementById('search-input').value || '';
+      const q = $('#search-input').val() || '';
       const j = await authFetch(`${API}?q=${encodeURIComponent(q)}&criterio=${criterioBusqueda}`);
-      const tbody = document.querySelector('.data-table tbody');
+      const tbody = $('.data-table tbody');
       
-      tbody.innerHTML = j.data.map(o => `
+      tbody.html(j.data.map(o => `
         <tr>
           <td><strong>${o.titulo}</strong></td>
           <td>${o.autor}</td>
@@ -209,20 +211,20 @@
             <button class="icon-btn" onclick="editar(${o.id_obra})" title="Editar">✎</button>
             <button class="icon-btn danger" onclick="eliminar(${o.id_obra}, '${o.titulo.replace(/'/g,"\\'")}')" title="Eliminar">✕</button>
           </td>
-        </tr>`).join('') || '<tr><td colspan="5">Sin resultados.</td></tr>';
+        </tr>`).join('') || '<tr><td colspan="5">Sin resultados.</td></tr>');
 
-      document.getElementById('stat-total').textContent = j.data.length;
-      document.getElementById('stat-dramas').textContent = j.data.filter(o => o.tipo === 'drama').length;
-      document.getElementById('stat-comedias').textContent = j.data.filter(o => o.tipo === 'comedia').length;
-      document.getElementById('stat-actos').textContent = j.data.reduce((acc, o) => acc + parseInt(o.numero_actos), 0);
+      $('#stat-total').text(j.data.length);
+      $('#stat-dramas').text(j.data.filter(o => o.tipo === 'drama').length);
+      $('#stat-comedias').text(j.data.filter(o => o.tipo === 'comedia').length);
+      $('#stat-actos').text(j.data.reduce((acc, o) => acc + parseInt(o.numero_actos), 0));
     }
 
-    // Validación
+    // Validación con jQuery
     function validarForm() {
       const errs = [];
-      const titulo = document.getElementById('f_titulo').value.trim();
-      const autor = document.getElementById('f_autor').value.trim();
-      const actos = document.getElementById('f_actos').value;
+      const titulo = $('#f_titulo').val().trim();
+      const autor = $('#f_autor').val().trim();
+      const actos = $('#f_actos').val();
       const soloLetrasYPuntos = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s.]+$/;
 
       if (!titulo) errs.push('El título es obligatorio.');
@@ -237,38 +239,38 @@
       return true;
     }
 
-    // Guardar (Alta / Cambio)
+    // Guardar con jQuery
     async function guardar(e) {
       e.preventDefault();
       if (!validarForm()) return;
-      const id = document.getElementById('f_id').value;
+      const id = $('#f_id').val();
       const body = JSON.stringify({
-        titulo: document.getElementById('f_titulo').value,
-        autor: document.getElementById('f_autor').value,
-        tipo: document.getElementById('f_tipo').value,
-        numero_actos: document.getElementById('f_actos').value
+        titulo: $('#f_titulo').val(),
+        autor: $('#f_autor').val(),
+        tipo: $('#f_tipo').val(),
+        numero_actos: $('#f_actos').val()
       });
       const j = await authFetch(id ? `${API}?id=${id}` : API, {
         method: id ? 'PUT' : 'POST', headers: {'Content-Type':'application/json'}, body
       });
       if (j.ok) { 
-        document.querySelector('.modal-backdrop').classList.remove('open'); 
+        $('.modal-backdrop').removeClass('open'); 
         cargarTabla(); 
       } else alert('❌ ' + (j.errores ? j.errores.join('\n') : j.msg));
     }
 
-    // Editar
+    // Editar con jQuery
     async function editar(id) {
       const j = await authFetch(API);
       const o = j.data.find(x => x.id_obra == id);
       if (!o) return;
-      document.getElementById('modal-title').textContent = 'Editar obra';
-      document.getElementById('f_id').value = id;
-      document.getElementById('f_titulo').value = o.titulo;
-      document.getElementById('f_autor').value = o.autor;
-      document.getElementById('f_tipo').value = o.tipo;
-      document.getElementById('f_actos').value = o.numero_actos;
-      document.querySelector('.modal-backdrop').classList.add('open');
+      $('#modal-title').text('Editar obra');
+      $('#f_id').val(id);
+      $('#f_titulo').val(o.titulo);
+      $('#f_autor').val(o.autor);
+      $('#f_tipo').val(o.tipo);
+      $('#f_actos').val(o.numero_actos);
+      $('.modal-backdrop').addClass('open');
     }
 
     // Eliminar
@@ -279,19 +281,19 @@
       if (j.ok) cargarTabla();
     }
 
-    // Radio buttons
-    document.querySelectorAll('input[name="criterio"]').forEach(r => r.addEventListener('change', () => {
-      criterioBusqueda = r.value;
+    // Radio buttons con jQuery
+    $('input[name="criterio"]').on('change', function() {
+      criterioBusqueda = $(this).val();
       cargarTabla();
-    }));
+    });
 
-    // Buscador
-    document.getElementById('search-input').addEventListener('input', () => { 
+    // Buscador con jQuery
+    $('#search-input').on('input', function() { 
       clearTimeout(window._t); 
       window._t = setTimeout(cargarTabla, 300); 
     });
 
-    document.getElementById('form-obra').addEventListener('submit', guardar);
+    $('#form-obra').on('submit', guardar);
 
     cargarTabla();
   </script>
