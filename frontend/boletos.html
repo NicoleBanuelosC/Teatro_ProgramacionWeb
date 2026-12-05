@@ -23,7 +23,6 @@
       <div class="panel-brand"><span class="brand__mark">TP</span> Teatro Pleasantville</div>
       <ul class="panel-nav">
         <li class="group-label">General</li><li><a href="panel.html"><span class="dot"></span> Panel principal</a></li>
-        <li class="group-label">Producción</li><li><a href="panel.html"><span class="dot"></span> Producciones</a></li>
         <li class="group-label">Taquilla</li><li><a href="boletos.html" class="active"><span class="dot"></span> Boletos</a></li>
       </ul>
       <div class="panel-side__foot"><small>Sesión activa</small><br><strong id="saludo-dinamico">Cargando...</strong><br><a href="#" id="btn-logout-link" style="color: var(--gold-soft); font-size: .8rem;">Cerrar sesión</a></div>
@@ -70,11 +69,9 @@
   <script>
     const API = '../api/boletos.php';
     let asientoSeleccionado = null;
+    const user = JSON.parse(localStorage.getItem('teatro_user') || '{}');
 
     $('#btn-logout-link').on('click', function(e) { e.preventDefault(); localStorage.clear(); window.location.href = 'login.html'; });
-
-    // Saludo
-    const user = JSON.parse(localStorage.getItem('teatro_user') || '{}');
     $('#saludo-dinamico').text(`Hola, ${user.nombre || 'Usuario'}`);
 
     // Cargar representaciones
@@ -102,13 +99,13 @@
     function renderMapa(asientos) {
       const $mapa = $('#mapa').empty();
       asientos.forEach(a => {
-        const ocupado = a.id_boleto ? 'ocupado' : '';
-        const $div = $(`<div class="asiento ${ocupado}" data-id="${a.id_asiento}" data-fila="${a.fila}" data-num="${a.numero}" data-precio="${a.precio}">${a.fila}${a.numero}</div>`);
-        if (!ocupado) {
+        const ocupado = a.vendido ? 'ocupado' : '';
+        const $div = $(`<div class="asiento ${ocupado}" data-fila="${a.fila}" data-num="${a.numero}" data-precio="250">${a.fila}${a.numero}</div>`);
+        if (!a.vendido) {
           $div.on('click', function() {
             $('.asiento').removeClass('seleccionado');
             $(this).addClass('seleccionado');
-            asientoSeleccionado = { id: $(this).data('id'), fila: $(this).data('fila'), num: $(this).data('num'), precio: $(this).data('precio') };
+            asientoSeleccionado = { fila: $(this).data('fila'), num: $(this).data('num'), precio: 250 };
             $('#det-fila').text(asientoSeleccionado.fila);
             $('#det-num').text(asientoSeleccionado.num);
             $('#det-precio').text(asientoSeleccionado.precio);
@@ -126,18 +123,17 @@
     $('#btn-adquirir').on('click', function() {
       if (!asientoSeleccionado) return;
       const idRep = $('#select-rep').val();
-      // Usamos el ID del usuario logueado (simulado si no viene en el token, aquí usamos 1 por defecto para la prueba)
-      const idMiembro = user.id || 1; 
+      const idPatrono = user.id || 1;
 
       $.ajax({
         url: API, method: 'POST', contentType: 'application/json',
-        data: JSON.stringify({ id_representacion: idRep, id_asiento: asientoSeleccionado.id, id_miembro: idMiembro }),
+        data: JSON.stringify({ id_representacion: idRep, fila: asientoSeleccionado.fila, numero: asientoSeleccionado.num, id_patrono: idPatrono }),
         success: function(res) {
           if (res.ok) {
             alert('✅ ' + res.msg);
             generarImagenBoleto(idRep);
             $('#info-asiento').slideUp();
-            $('.asiento[data-id="'+asientoSeleccionado.id+'"]').addClass('ocupado').removeClass('seleccionado');
+            $(`.asiento[data-fila="${asientoSeleccionado.fila}"][data-num="${asientoSeleccionado.num}"]`).addClass('ocupado').removeClass('seleccionado');
             asientoSeleccionado = null;
           } else {
             alert('❌ ' + res.msg);
@@ -146,33 +142,27 @@
       });
     });
 
-    // Generar imagen del boleto en Canvas
     function generarImagenBoleto(idRep) {
       const canvas = document.getElementById('canvas-boleto');
       const ctx = canvas.getContext('2d');
       const repText = $('#select-rep option:selected').text();
 
-      // Fondo
       ctx.fillStyle = '#fdfbf7'; ctx.fillRect(0, 0, 400, 200);
-      // Franja superior
       ctx.fillStyle = '#722f37'; ctx.fillRect(0, 0, 400, 50);
       ctx.fillStyle = 'white'; ctx.font = 'bold 20px Arial'; ctx.fillText('TEATRO PLEASANTVILLE', 20, 32);
       
-      // Texto
       ctx.fillStyle = '#333'; ctx.font = '14px Arial';
       ctx.fillText(`Obra: ${repText}`, 20, 80);
       ctx.fillText(`Asiento: Fila ${asientoSeleccionado.fila} - Núm ${asientoSeleccionado.num}`, 20, 110);
       ctx.fillText(`Precio: $${asientoSeleccionado.precio} MXN`, 20, 140);
-      ctx.fillText(`Fecha de compra: ${new Date().toLocaleString()}`, 20, 170);
+      ctx.fillText(`Fecha: ${new Date().toLocaleString()}`, 20, 170);
 
-      // Código de barras simulado
       ctx.fillStyle = '#000';
       for(let i=320; i<380; i+=4) { ctx.fillRect(i, 70, 2, 80); }
 
       $('#zona-descarga').slideDown();
     }
 
-    // Descargar PNG
     $('#btn-descargar').on('click', function() {
       const canvas = document.getElementById('canvas-boleto');
       const link = document.createElement('a');

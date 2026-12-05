@@ -6,57 +6,67 @@ class BoletoModel {
         $this->pdo = $pdo;
     }
 
-    // Lista asientos de una representación con su estado
-    public function obtenerAsientos($idRepresentacion) {
-        $st = $this->pdo->prepare("
-            SELECT a.id_asiento, a.fila, a.numero, a.precio,
-                   b.id_boleto, b.id_miembro
-            FROM asiento a
-            LEFT JOIN boleto b ON a.id_asiento = b.id_asiento AND b.id_representacion = ?
-            WHERE a.id_representacion = ?
-            ORDER BY a.fila, a.numero
+    // Lista todos los asientos (genéricos, no por representación)
+    public function obtenerAsientos() {
+        $st = $this->pdo->query("
+            SELECT fila, numero FROM asiento ORDER BY fila, numero
         ");
-        $st->execute([$idRepresentacion, $idRepresentacion]);
         return $st->fetchAll();
-    }//obtenerAsientos
+    }
 
-    //  VENTA DE BOLETO CON TRANSACCIÓN + RACE CONDITION
-    public function venderBoleto($idRepresentacion, $idAsiento, $idMiembro) {
+    // Lista asientos ya vendidos para una representación específica
+    public function obtenerAsientosVendidos($idRepresentacion) {
+        $st = $this->pdo->prepare("
+            SELECT fila, numero FROM boleto WHERE id_representacion = ?
+        ");
+        $st->execute([$idRepresentacion]);
+        return $st->fetchAll(PDO::FETCH_COLUMN | PDO::FETCH_GROUP);
+    }
+
+    // VENTA DE BOLETO CON TRANSACCIÓN + RACE CONDITION
+    public function venderBoleto($idRepresentacion, $fila, $numero, $idPatrono) {
         try {
             $this->pdo->beginTransaction();
 
-            // RACE CONDITION - bloqueamos la fila para que nadie más la tome al mismo tiempo
+            // RACE CONDITION: Bloqueamos la fila para evitar doble venta
             $st = $this->pdo->prepare("
-                SELECT b.id_boleto FROM boleto b
-                WHERE b.id_asiento = ? AND b.id_representacion = ?
+                SELECT id_boleto FROM boleto 
+                WHERE id_representacion = ? AND fila = ? AND numero = ?
                 FOR UPDATE
             ");
-            $st->execute([$idAsiento, $idRepresentacion]);
+            $st->execute([$idRepresentacion, $fila, $numero]);
 
             if ($st->fetch()) {
                 $this->pdo->rollBack();
-                return ['ok' => false, 'msg' => '⛔ El asiento ya fue vendido por otro usuario.'];
-            }//if
+                return ['ok' => false, 'msg' => '⛔ El asiento ya fue vendido.'];
+            }
 
-            // Insertar el boleto
+            // Obtener precio del asiento
+            $st = $this->pdo->prepare("SELECT precio FROM asiento WHERE fila = ? AND numero = ?");
+            $st->execute([$fila, $numero]);
+            $precio = $st->fetchColumn();
+
+            if (!$precio) {
+                $this->pdo->rollBack();
+                return ['ok' => false, 'msg' => 'Asiento no encontrado.'];
+            }
+
+            // Insertar boleto
             $st = $this->pdo->prepare("
-                INSERT INTO boleto (id_representacion, id_asiento, id_miembro, fecha_compra, precio)
-                VALUES (?, ?, ?, NOW(), (SELECT precio FROM asiento WHERE id_asiento = ?))
+                INSERT INTO boleto (id_representacion, id_patrono, fila, numero, precio)
+                VALUES (?, ?, ?, ?, ?)
             ");
-            $st->execute([$idRepresentacion, $idAsiento, $idMiembro, $idAsiento]);
+            $st->execute([$idRepresentacion, $idPatrono, $fila, $numero, $precio]);
 
-            // COMMIT: Confirmamos la transacción
             $this->pdo->commit();
             return ['ok' => true, 'msg' => '🎟️ Boleto comprado exitosamente.'];
 
         } catch (Exception $e) {
-            // ROLLBACK: Si algo falla, deshacemos todo
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();
-            return ['ok' => false, 'msg' => 'Error en la transacción: ' . $e->getMessage()];
-        }//catch
-    }//venderBoleto
+            return ['ok' => false, 'msg' => 'Error: ' . $e->getMessage()];
+        }
+    }
 
-    // Lista las representaciones disponibles
     public function obtenerRepresentaciones() {
         $st = $this->pdo->query("
             SELECT r.id_representacion, o.titulo AS obra, r.fecha, r.hora
@@ -66,5 +76,5 @@ class BoletoModel {
             ORDER BY r.fecha, r.hora
         ");
         return $st->fetchAll();
-    }//obtenerRepresentaciones
+    }
 }
