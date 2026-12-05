@@ -14,5 +14,5 @@ switch ($_SERVER['REQUEST_METHOD']) {
         break;
     default:
         http_response_code(405);
-        echo json_encode(['ok'=>false, 'msg'=>'Este método no esta permitido']);
+        echo json_encode(['ok'=>false, 'msg'=>'Método no permitido']);
 }

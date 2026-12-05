@@ -1,4 +1,5 @@
 <?php
+// backend/models/BoletoModel.php
 class BoletoModel {
     private $pdo;
 
@@ -6,29 +7,28 @@ class BoletoModel {
         $this->pdo = $pdo;
     }
 
-    // Lista todos los asientos (genéricos, no por representación)
     public function obtenerAsientos() {
-        $st = $this->pdo->query("
-            SELECT fila, numero FROM asiento ORDER BY fila, numero
-        ");
+        $st = $this->pdo->query("SELECT fila, numero FROM asiento ORDER BY fila, numero");
         return $st->fetchAll();
-    }
+    }//obtenerAsientos
 
-    // Lista asientos ya vendidos para una representación específica
     public function obtenerAsientosVendidos($idRepresentacion) {
-        $st = $this->pdo->prepare("
-            SELECT fila, numero FROM boleto WHERE id_representacion = ?
-        ");
+        $st = $this->pdo->prepare("SELECT fila, numero FROM boleto WHERE id_representacion = ?");
         $st->execute([$idRepresentacion]);
-        return $st->fetchAll(PDO::FETCH_COLUMN | PDO::FETCH_GROUP);
-    }
+        return $st->fetchAll(PDO::FETCH_GROUP);
+    }//obtenerAsientosVendidos
 
-    // VENTA DE BOLETO CON TRANSACCIÓN + RACE CONDITION
+    // Calcula precio según fila 
+    private function calcularPrecio($fila) {
+        $precios = ['A' => 300, 'B' => 250, 'C' => 200, 'D' => 150];
+        return $precios[$fila] ?? 150;
+    }//CalcularPrecio
+
     public function venderBoleto($idRepresentacion, $fila, $numero, $idPatrono) {
         try {
             $this->pdo->beginTransaction();
 
-            // RACE CONDITION: Bloqueamos la fila para evitar doble venta
+            // RACE CONDITION
             $st = $this->pdo->prepare("
                 SELECT id_boleto FROM boleto 
                 WHERE id_representacion = ? AND fila = ? AND numero = ?
@@ -39,19 +39,18 @@ class BoletoModel {
             if ($st->fetch()) {
                 $this->pdo->rollBack();
                 return ['ok' => false, 'msg' => '⛔ El asiento ya fue vendido.'];
-            }
+            }//if
 
-            // Obtener precio del asiento
-            $st = $this->pdo->prepare("SELECT precio FROM asiento WHERE fila = ? AND numero = ?");
+            // Verificar que el asiento existe
+            $st = $this->pdo->prepare("SELECT fila FROM asiento WHERE fila = ? AND numero = ?");
             $st->execute([$fila, $numero]);
-            $precio = $st->fetchColumn();
-
-            if (!$precio) {
+            if (!$st->fetch()) {
                 $this->pdo->rollBack();
-                return ['ok' => false, 'msg' => 'Asiento no encontrado.'];
-            }
+                return ['ok' => false, 'msg' => 'Asiento no válido.'];
+            }//if
 
-            // Insertar boleto
+            $precio = $this->calcularPrecio($fila);
+
             $st = $this->pdo->prepare("
                 INSERT INTO boleto (id_representacion, id_patrono, fila, numero, precio)
                 VALUES (?, ?, ?, ?, ?)
@@ -64,8 +63,8 @@ class BoletoModel {
         } catch (Exception $e) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();
             return ['ok' => false, 'msg' => 'Error: ' . $e->getMessage()];
-        }
-    }
+        }//catch    
+    }//venderBoleto
 
     public function obtenerRepresentaciones() {
         $st = $this->pdo->query("
@@ -76,5 +75,5 @@ class BoletoModel {
             ORDER BY r.fecha, r.hora
         ");
         return $st->fetchAll();
-    }
+    }//obtenerRepresentaciones
 }

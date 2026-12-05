@@ -69,9 +69,15 @@
   <script>
     const API = '../api/boletos.php';
     let asientoSeleccionado = null;
+    let ultimoBoleto = null; // ✅ Guarda los datos del boleto comprado
     const user = JSON.parse(localStorage.getItem('teatro_user') || '{}');
+    const precios = { 'A': 300, 'B': 250, 'C': 200, 'D': 150 };
 
-    $('#btn-logout-link').on('click', function(e) { e.preventDefault(); localStorage.clear(); window.location.href = 'login.html'; });
+    $('#btn-logout-link').on('click', function(e) { 
+      e.preventDefault(); 
+      localStorage.clear(); 
+      window.location.href = 'login.html'; 
+    });
     $('#saludo-dinamico').text(`Hola, ${user.nombre || 'Usuario'}`);
 
     // Cargar representaciones
@@ -90,7 +96,6 @@
       $('#zona-descarga').hide();
       $('#info-asiento').hide();
       if (!idRep) return;
-
       $.getJSON(`${API}?id_rep=${idRep}`, function(res) {
         if (res.ok) renderMapa(res.data);
       });
@@ -100,12 +105,17 @@
       const $mapa = $('#mapa').empty();
       asientos.forEach(a => {
         const ocupado = a.vendido ? 'ocupado' : '';
-        const $div = $(`<div class="asiento ${ocupado}" data-fila="${a.fila}" data-num="${a.numero}" data-precio="250">${a.fila}${a.numero}</div>`);
+        const precio = precios[a.fila] || 150;
+        const $div = $(`<div class="asiento ${ocupado}" data-fila="${a.fila}" data-num="${a.numero}" data-precio="${precio}">${a.fila}${a.numero}</div>`);
         if (!a.vendido) {
           $div.on('click', function() {
             $('.asiento').removeClass('seleccionado');
             $(this).addClass('seleccionado');
-            asientoSeleccionado = { fila: $(this).data('fila'), num: $(this).data('num'), precio: 250 };
+            asientoSeleccionado = { 
+              fila: $(this).data('fila'), 
+              num: $(this).data('num'), 
+              precio: $(this).data('precio') 
+            };
             $('#det-fila').text(asientoSeleccionado.fila);
             $('#det-num').text(asientoSeleccionado.num);
             $('#det-precio').text(asientoSeleccionado.precio);
@@ -117,58 +127,102 @@
       });
     }
 
-    $('#btn-cancelar-sel').on('click', () => { $('.asiento').removeClass('seleccionado'); $('#info-asiento').slideUp(); asientoSeleccionado = null; });
+    $('#btn-cancelar-sel').on('click', () => {
+      $('.asiento').removeClass('seleccionado');
+      $('#info-asiento').slideUp();
+      asientoSeleccionado = null;
+    });
 
     // Vender boleto
     $('#btn-adquirir').on('click', function() {
       if (!asientoSeleccionado) return;
       const idRep = $('#select-rep').val();
-      const idPatrono = user.id || 1;
+      const idPatrono = 1;
+      const fila = asientoSeleccionado.fila;
+      const num = asientoSeleccionado.num;
+      const precio = asientoSeleccionado.precio;
+      const repText = $('#select-rep option:selected').text();
 
-      $.ajax({
-        url: API, method: 'POST', contentType: 'application/json',
-        data: JSON.stringify({ id_representacion: idRep, fila: asientoSeleccionado.fila, numero: asientoSeleccionado.num, id_patrono: idPatrono }),
-        success: function(res) {
-          if (res.ok) {
-            alert('✅ ' + res.msg);
-            generarImagenBoleto(idRep);
-            $('#info-asiento').slideUp();
-            $(`.asiento[data-fila="${asientoSeleccionado.fila}"][data-num="${asientoSeleccionado.num}"]`).addClass('ocupado').removeClass('seleccionado');
-            asientoSeleccionado = null;
-          } else {
-            alert('❌ ' + res.msg);
-          }
+      fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          id_representacion: idRep, 
+          fila: fila, 
+          numero: num, 
+          id_patrono: idPatrono 
+        })
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.ok) {
+          ultimoBoleto = { fila, num, precio, repText, fecha: new Date().toLocaleString() };
+          generarImagenBoleto();
+          $(`.asiento[data-fila="${fila}"][data-num="${num}"]`).addClass('ocupado').removeClass('seleccionado');
+          asientoSeleccionado = null;
+          $('#info-asiento').slideUp();
+          alert('✅ ' + res.msg);
+        } else {
+          alert('❌ ' + res.msg);
         }
+      })
+      .catch(err => {
+        alert('❌ Error: ' + err.message);
       });
     });
 
-    function generarImagenBoleto(idRep) {
+    // Generar imagen del boleto en Canvas
+    function generarImagenBoleto() {
       const canvas = document.getElementById('canvas-boleto');
       const ctx = canvas.getContext('2d');
-      const repText = $('#select-rep option:selected').text();
+      const b = ultimoBoleto;
+      if (!b) return;
 
-      ctx.fillStyle = '#fdfbf7'; ctx.fillRect(0, 0, 400, 200);
-      ctx.fillStyle = '#722f37'; ctx.fillRect(0, 0, 400, 50);
-      ctx.fillStyle = 'white'; ctx.font = 'bold 20px Arial'; ctx.fillText('TEATRO PLEASANTVILLE', 20, 32);
+      // Limpiar canvas antes de dibujar
+      ctx.clearRect(0, 0, 400, 200);
       
-      ctx.fillStyle = '#333'; ctx.font = '14px Arial';
-      ctx.fillText(`Obra: ${repText}`, 20, 80);
-      ctx.fillText(`Asiento: Fila ${asientoSeleccionado.fila} - Núm ${asientoSeleccionado.num}`, 20, 110);
-      ctx.fillText(`Precio: $${asientoSeleccionado.precio} MXN`, 20, 140);
-      ctx.fillText(`Fecha: ${new Date().toLocaleString()}`, 20, 170);
+      // Fondo
+      ctx.fillStyle = '#fdfbf7'; 
+      ctx.fillRect(0, 0, 400, 200);
+      
+      // Franja superior
+      ctx.fillStyle = '#722f37'; 
+      ctx.fillRect(0, 0, 400, 50);
+      ctx.fillStyle = 'white'; 
+      ctx.font = 'bold 20px Arial'; 
+      ctx.fillText('TEATRO PLEASANTVILLE', 20, 32);
 
+      // Texto
+      ctx.fillStyle = '#333'; 
+      ctx.font = '14px Arial';
+      ctx.fillText(`Obra: ${b.repText}`, 20, 80);
+      ctx.fillText(`Asiento: Fila ${b.fila} - Núm ${b.num}`, 20, 110);
+      ctx.fillText(`Precio: $${b.precio} MXN`, 20, 140);
+      ctx.fillText(`Fecha: ${b.fecha}`, 20, 170);
+
+      // Código de barras simulado
       ctx.fillStyle = '#000';
-      for(let i=320; i<380; i+=4) { ctx.fillRect(i, 70, 2, 80); }
+      for (let i = 320; i < 380; i += 4) { 
+        ctx.fillRect(i, 70, 2, 80); 
+      }
 
+      //  Mostrar zona de descarga
       $('#zona-descarga').slideDown();
     }
 
+    // Descargar PNG
     $('#btn-descargar').on('click', function() {
+      if (!ultimoBoleto) { 
+        alert('⚠️ Primero compra un boleto.'); 
+        return; 
+      }
       const canvas = document.getElementById('canvas-boleto');
       const link = document.createElement('a');
-      link.download = `boleto_fila${asientoSeleccionado.fila}${asientoSeleccionado.num}.png`;
+      link.download = `boleto_fila${ultimoBoleto.fila}${ultimoBoleto.num}.png`;
       link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
     });
   </script>
 </body>
