@@ -1,7 +1,6 @@
 <?php
-
-//es el encargado de recibir la petición de login desde la pagina web y generar el token
-//es como el puente entre el formulario de login.html y la base de datos
+// Es el encargado de recibir la petición de login desde la página web y generar el token.
+// Es como el puente entre el formulario de login.html y la base de datos.
 
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../backend/config/database/conexion_mysql_teatro.php';
@@ -17,18 +16,21 @@ if (empty($data['email']) || empty($data['password'])) {
 
 try {
     $pdo = Database::getInstance();
-    // Buscamos al miembro por email 
-    $stmt = $pdo->prepare("SELECT id_miembro, nombre, primer_apellido, email FROM miembro WHERE email = ? LIMIT 1");
-    $stmt->execute([$data['email']]);
-    $user = $stmt->fetch();
     
-    if ($user) {
-        // Generamos el token
+    // Buscamos al miembro por email (incluyendo la columna password)
+    $stmt = $pdo->prepare("SELECT id_miembro, nombre, primer_apellido, email, password FROM miembro WHERE email = ? LIMIT 1");
+    $stmt->execute([$data['email']]);
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
+    
+    // Verificar que el usuario exista Y que la contraseña cifrada coincida
+    if ($user && password_verify($data['password'], $user['password'])) {
+        
+        // Generamos el token JWT
         $payload = [
             'id' => $user['id_miembro'],
             'nombre' => $user['nombre'] . ' ' . $user['primer_apellido'],
             'email' => $user['email'],
-            'rol' => 'admin' //se puede hacer o se debe de hacer dinamico
+            'rol' => 'admin' // Se puede hacer dinámico según un campo 'rol' en la BD
         ];
         
         $token = JWT_Helper::generate($payload);
@@ -42,9 +44,9 @@ try {
     } else {
         http_response_code(401);
         echo json_encode(['ok' => false, 'msg' => 'Credenciales inválidas.']);
-    }//else
+    }
 
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(['ok' => false, 'msg' => 'Error del servidor.']);
-}//catch
+}

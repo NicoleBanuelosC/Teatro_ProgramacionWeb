@@ -10,9 +10,35 @@
 </head>
 <body>
 
-  <script>
-    if (!localStorage.getItem('teatro_token')) window.location.href = 'login.html';
-  </script>
+  
+<script>
+  function verificarSesion() {
+    const token = localStorage.getItem('teatro_token');
+    
+    // si no hay token, mandar al login
+    if (!token) {
+      window.location.href = 'login.html';
+      return;
+    }//if
+
+    // verificar si el token ya expiró 
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      
+      // Si tiene fecha de expiración y ya pasó, cerrar sesión
+      if (payload.exp && Date.now() / 1000 > payload.exp) {
+        localStorage.clear();
+        alert('Tu sesión ha expirado por tiempo de inactividad. Por favor, inicia sesión de nuevo.');
+        window.location.href = 'login.html';
+      }//if
+    } catch (e) {
+      // Si el token está corrupto, también cerramos sesión por seguridad
+      localStorage.clear();
+      window.location.href = 'login.html';
+    }//cathc
+  }//verificacion de sesion
+  verificarSesion();
+</script>
 
   <div class="panel-shell">
     <aside class="panel-side">
