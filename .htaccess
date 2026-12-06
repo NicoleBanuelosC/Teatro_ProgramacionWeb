@@ -1,0 +1,59 @@
+# ============================================
+# .htaccess - Teatro Pleasantville
+# ============================================
+
+# Activar motor de reescritura
+RewriteEngine On
+
+# ============================================
+# BLOQUEAR ACCESO A DIRECTORIOS
+# ============================================
+
+# Bloquear acceso directo a backend
+<IfModule mod_rewrite.c>
+    RewriteRule ^backend/ - [F,L]
+    RewriteRule ^logs/ - [F,L]
+</IfModule>
+
+# Bloquear acceso a archivos sensibles
+<FilesMatch "\.(env|log|sql|md|json)$">
+    Require all denied
+</FilesMatch>
+
+# ============================================
+# PRETTY URLs (quitar .php de las URLs)
+# ============================================
+
+# Si la URL no es un archivo ni carpeta real, agregar .php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^api/([a-z_]+)$ api/$1.php [L,QSA]
+
+# ============================================
+# PREVENIR INYECCIÓN SQL EN URLs
+# ============================================
+
+RewriteCond %{QUERY_STRING} (\%27)|(\')|(\-\-)|(\%23)|(#) [NC,OR]
+RewriteCond %{QUERY_STRING} (\%3D)|(=)[^\&]* [NC]
+RewriteRule ^(.*)$ - [F,L]
+
+# ============================================
+# OCULTAR INFORMACIÓN DEL SERVIDOR
+# ============================================
+
+# Ocultar versión de PHP
+<IfModule mod_php.c>
+    php_flag expose_php off
+</IfModule>
+
+# Quitar headers que revelan info
+<IfModule mod_headers.c>
+    Header unset X-Powered-By
+    Header unset Server
+</IfModule>
+
+# ============================================
+# PREVENIR LISTADO DE DIRECTORIOS
+# ============================================
+
+Options -Indexes
