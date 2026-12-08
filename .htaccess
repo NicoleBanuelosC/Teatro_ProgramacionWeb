@@ -6,12 +6,20 @@
 RewriteEngine On
 
 # ============================================
+# PERMITIR MÉTODOS HTTP (GET, POST, PUT, DELETE)
+# ============================================
+
+<Limit GET POST PUT DELETE OPTIONS PATCH>
+    Require all granted
+</Limit>
+
+# ============================================
 # BLOQUEAR ACCESO A DIRECTORIOS
 # ============================================
 
 # Bloquear acceso directo a backend
 <IfModule mod_rewrite.c>
-    RewriteRule ^backend/ - [F,L]
+    #RewriteRule ^backend/ - [F,L]
     RewriteRule ^logs/ - [F,L]
 </IfModule>
 
