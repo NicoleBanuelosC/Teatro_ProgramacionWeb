@@ -39,7 +39,8 @@ class ObraController {
 
     //alta
     public function crear() {
-        $d = json_decode(file_get_contents('php://input'), true);
+        // lee del body global (Android) o de php://input (web)
+        $d = $GLOBALS['_api_body'] ?? json_decode(file_get_contents('php://input'), true);
         $errs = $this->validar($d);
         if ($errs) $this->json(['ok'=>false,'errores'=>$errs], 422);
         $id = $this->model->crear($d);
@@ -48,7 +49,8 @@ class ObraController {
 
     //cambio
     public function actualizar($id) {
-        $d = json_decode(file_get_contents('php://input'), true);
+        // lee del body global (Android) o de php://input (web)
+        $d = $GLOBALS['_api_body'] ?? json_decode(file_get_contents('php://input'), true);
         $errs = $this->validar($d);
         if ($errs) $this->json(['ok'=>false,'errores'=>$errs], 422);
         $this->model->actualizar($id, $d);
