@@ -9,7 +9,7 @@ $c = new ObraController();
 $method = $_SERVER['REQUEST_METHOD'];
 $id = $_GET['id'] ?? null;
 
-// Si es POST, revisar si trae "action" (Android) o es un POST normal (web)
+// Si es POST, revisar si trae "action" (Android) o es POST normal (web)
 if ($method === 'POST') {
     $rawBody = file_get_contents('php://input');
     
@@ -17,7 +17,10 @@ if ($method === 'POST') {
         $data = json_decode($rawBody, true);
         
         if (is_array($data)) {
-            // Si trae "action", es Android - redirigir método
+            // GUARDAR EL BODY EN VARIABLE GLOBAL para que el controller lo use después
+            $GLOBALS['_api_body'] = $data;
+            
+            // Si trae "action", redirigir el método (Android)
             if (isset($data['action'])) {
                 $method = strtoupper($data['action']);
             }//if
@@ -26,7 +29,7 @@ if ($method === 'POST') {
             if ($id === null && isset($data['id_obra'])) {
                 $id = $data['id_obra'];
             }//if
-        }//if
+        }//of
     }//if
 }//if
 
@@ -37,7 +40,6 @@ switch ($method) {
         break;
 
     case 'POST':
-        // POST normal (web) o POST con action=create (Android)
         $c->crear();
         break;
 
