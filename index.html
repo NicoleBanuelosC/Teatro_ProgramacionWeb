@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Si quieres que entre DIRECTO al login, descomenta la siguiente línea: -->
+  <!-- <meta http-equiv="refresh" content="0; url=frontend/login.html"> -->
+  <title>Teatro Pleasantville | Sistema de Gestión</title>
+  <style>
+    :root {
+      --wine: #6d1f3d;
+      --wine-dark: #4a1429;
+      --gold: #c9a227;
+      --gold-soft: #e6c968;
+      --cream: #f5efe6;
+      --cream-dim: #d8cfc0;
+      --ink: #2b2320;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      background: linear-gradient(160deg, var(--cream) 0%, var(--cream-dim) 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--wine);
+      color: var(--cream);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: .8rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,.2);
+    }
+    .brand-mark {
+      background: var(--gold);
+      color: var(--wine-dark);
+      font-weight: bold;
+      width: 42px; height: 42px;
+      border-radius: 8px;
+      display: grid; place-items: center;
+      font-size: 1.1rem;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: .5px; }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+    }
+    .hero-icon { font-size: 4rem; margin-bottom: 1rem; }
+    main h2 {
+      font-size: 2.6rem;
+      color: var(--wine);
+      margin-bottom: .6rem;
+    }
+    main p {
+      font-size: 1.1rem;
+      color: #5a4f48;
+      max-width: 540px;
+      margin-bottom: 2.2rem;
+      line-height: 1.6;
+    }
+    .btn-row { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      text-decoration: none;
+      padding: .9rem 2.2rem;
+      border-radius: 30px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      transition: transform .15s ease, box-shadow .15s ease;
+      display: inline-block;
+    }
+    .btn-primary {
+      background: var(--wine);
+      color: var(--cream);
+      box-shadow: 0 4px 14px rgba(109,31,61,.35);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(109,31,61,.45); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--wine);
+      border: 2px solid var(--wine);
+    }
+    .btn-ghost:hover { background: var(--wine); color: var(--cream); }
+    .features {
+      display: flex;
+      gap: 1.5rem;
+      margin-top: 3rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .feature {
+      background: #fff;
+      border: 1px solid var(--cream-dim);
+      border-radius: 14px;
+      padding: 1.2rem 1.4rem;
+      width: 200px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.05);
+    }
+    .feature .ic { font-size: 1.8rem; margin-bottom: .4rem; }
+    .feature strong { color: var(--wine); display: block; margin-bottom: .2rem; }
+    .feature small { color: #6a5f58; font-size: .82rem; }
+    footer {
+      background: var(--wine-dark);
+      color: var(--cream-dim);
+      text-align: center;
+      padding: 1rem;
+      font-size: .85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="brand-mark">TP</span>
+    <h1>Teatro Pleasantville</h1>
+  </header>
+
+  <main>
+    <div class="hero-icon">🎭</div>
+    <h2>Sistema de Gestión Teatral</h2>
+    <p>Plataforma integral para la administración de producciones, obras, miembros, taquilla y patrocinios del Teatro Pleasantville.</p>
+
+    <div class="btn-row">
+      <a href="frontend/login.html" class="btn btn-primary">🔐 Iniciar sesión</a>
+      <a href="frontend/obras.html" class="btn btn-ghost">📖 Ver catálogo de obras</a>
+    </div>
+
+    <div class="features">
+      <div class="feature"><div class="ic">🎬</div><strong>Producciones</strong><small>ABCC de temporadas y obras</small></div>
+      <div class="feature"><div class="ic">👥</div><strong>Miembros</strong><small>Gestión de socios y oficiales</small></div>
+      <div class="feature"><div class="ic">🎟️</div><strong>Taquilla</strong><small>Boletos y transacciones</small></div>
+      <div class="feature"><div class="ic">📱</div><strong>App Móvil</strong><small>ABCC desde Android</small></div>
+    </div>
+  </main>
+
+  <footer>© 2026 Teatro Pleasantville · Proyecto de Base de Datos · Nicole Bañuelos</footer>
+</body>
+</html>
